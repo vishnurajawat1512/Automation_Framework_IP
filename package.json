@@ -1,0 +1,41 @@
+{
+  "name": "mcp-qa-automation-framework",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TypeScript-first Cucumber framework for web, API, and Android testing",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "cucumber-js --tags \"not @android\"",
+    "test:ui": "cucumber-js --tags @ui",
+    "test:api": "cucumber-js --tags @api",
+    "test:android": "cucumber-js --tags @android",
+    "test:all": "cucumber-js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --ext .js,.mjs,.ts",
+    "format": "prettier --write .",
+    "allure:generate": "allure generate allure-results --clean",
+    "allure:open": "allure open allure-report",
+    "allure:report": "npm run allure:generate && npm run allure:open"
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "dotenv": "^16.4.7",
+    "playwright": "^1.50.0",
+    "webdriverio": "^9.5.0"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "^11.0.0",
+    "@eslint/js": "^9.19.0",
+    "@types/node": "^22.13.4",
+    "allure": "^3.0.0",
+    "allure-cucumberjs": "^3.0.0",
+    "eslint": "^9.19.0",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.24.0"
+  }
+}

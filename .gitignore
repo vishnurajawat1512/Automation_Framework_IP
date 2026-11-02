@@ -1,0 +1,9 @@
+node_modules/
+dist/
+allure-results/
+allure-report/
+.env
+*.log
+.DS_Store
+test-results/
+playwright-report/
