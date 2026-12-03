@@ -11,6 +11,7 @@ import type { RentPlanOfferFigures } from "../app/pages/tenant-app-rent-plan-app
 import type { FirstMonthPayment } from "../app/pages/tenant-app-rent-plan-activation.page";
 import type { CrmSession, GraphqlResult } from "../utils/crm-api";
 import type { DeviceNotification } from "../utils/android-notifications";
+import type { UiBaselineCheck } from "../utils/ui-baseline";
 import type { CrmJobBooking } from "../ui/pages/crm-book-job.page";
 
 export class FrameworkWorld extends World {
@@ -42,6 +43,8 @@ export class FrameworkWorld extends World {
   // Pushes tapped from the shade: where each was expected to open and what it showed.
   // Mismatches found mid-journey that should not stop it; asserted by the scenario's last step.
   journeyFindings: string[] = [];
+  // Tenant screens compared with their UI text baselines (src/utils/ui-baseline.ts).
+  uiBaselineChecks: UiBaselineCheck[] = [];
   deepLinkChecks: Array<{ app: RentSavvyApp; title: string; body: string; page: string; opened: boolean; landing: string }> = [];
   crmSession?: CrmSession;
   crmBooking?: CrmJobBooking;

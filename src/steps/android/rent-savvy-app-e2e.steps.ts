@@ -6,6 +6,7 @@ import { BrokerAppRentPlanPage, formatAed } from "../../app/pages/broker-app-ren
 import { BrokerAppTenancyAgreementPage } from "../../app/pages/broker-app-tenancy-agreement.page";
 import { TenantAppRentPlanApplicationPage } from "../../app/pages/tenant-app-rent-plan-application.page";
 import { FrameworkWorld } from "../../support/world";
+import { checkTenantUiBaseline } from "../../utils/ui-baseline";
 import {
   hasReachedStage,
   oldestApplicationAwaitingContinuation,
@@ -208,7 +209,9 @@ Then(
 // Finding a new plan can mean relaunching the tenant app and searching the plan list.
 When("I open the newly assigned Rent Plan in the tenant app", { timeout: 180_000 }, async function (this: FrameworkWorld) {
   const property = this.requireBrokerAppProperty();
-  await applicationPage(this).openAssignedRentPlan(property.unitNumber, property.buildingName);
+  await applicationPage(this).openAssignedRentPlan(property.unitNumber, property.buildingName, (screen) =>
+    checkTenantUiBaseline(this, screen, { scroll: screen !== "Skip connecting bank popup" })
+  );
 });
 
 When("I continue the Rent Plan application in the tenant app", async function (this: FrameworkWorld) {
@@ -429,6 +432,7 @@ When(
     }
     const page = applicationPage(this);
     await page.openTermsReview(() => relaunchTenantApp(this));
+    await checkTenantUiBaseline(this, "Terms and conditions");
     await assertShows(page, [
       "Terms and Conditions",
       "I agree to the terms and conditions.",
@@ -644,6 +648,7 @@ Then("the tenant app should explain the first payment", async function (this: Fr
 When("I accept the Rent Plan offer in the tenant app", async function (this: FrameworkWorld) {
   const page = applicationPage(this);
   await page.acceptOffer();
+  await checkTenantUiBaseline(this, "Accept this offer popup", { scroll: false });
   await assertShows(page, [
     "Accept this offer",
     "One-time onboarding fee",

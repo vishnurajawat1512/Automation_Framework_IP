@@ -95,22 +95,31 @@ export interface RepaymentSchedule {
 export class TenantAppRentPlanApplicationPage extends RentSavvyAppScreen {
   // With a single Rent Plan the home card already shows it (and the only "view more" belongs to
   // Savvy Benefits); with several, the plan is chosen from the "My Homes" list.
-  async openAssignedRentPlan(unitNumber: string, buildingName: string): Promise<void> {
+  // `onScreen` is called on each screen passed on the way (home banner, Connect Bank, skip popup),
+  // e.g. to check its UI text baseline.
+  async openAssignedRentPlan(
+    unitNumber: string,
+    buildingName: string,
+    onScreen: (screen: string) => Promise<unknown> = async () => undefined
+  ): Promise<void> {
     await this.selectRentPlan(unitNumber, buildingName);
     const prompt = await this.waitForAnyText([continuePrompt, connectSalaryAccountPrompt]);
     if (prompt === connectSalaryAccountPrompt) {
-      await this.skipConnectingSalaryAccount();
+      await onScreen("Link bank account home banner");
+      await this.skipConnectingSalaryAccount(onScreen);
     }
     await this.waitForText(continuePrompt);
   }
 
   // Since tenant build 1.0.0 (9) a new plan first asks to connect the salary account through Lean.
   // The E2E enters and verifies the account manually on the bank step instead, so it skips this.
-  async skipConnectingSalaryAccount(): Promise<void> {
+  async skipConnectingSalaryAccount(onScreen: (screen: string) => Promise<unknown> = async () => undefined): Promise<void> {
     await this.tapDescription("Connect");
     await this.waitForText("Connect Bank");
+    await onScreen("Connect bank");
     await this.tapDescription("Skip For Now");
     await this.waitForText("Are you sure you want to skip this step?");
+    await onScreen("Skip connecting bank popup");
     await this.tapDescription("Skip For Now");
   }
 
