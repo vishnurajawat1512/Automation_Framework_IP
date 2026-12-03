@@ -12,7 +12,7 @@ far, including the signing/activation locators.
 | Submit (`@rent-savvy-app-e2e-submit`) | Passing (57/57) on the broker and tenant builds of 2 Dec 2026. |
 | Continue (`@rent-savvy-app-e2e-continue`) | Journey passes, offer and repayment schedule calculations included. Deep-link checks were reworked after the first run (see below) and not yet re-run. |
 | Activate (`@rent-savvy-app-e2e-activate`) | Tenant UAE PASS signing → broker Notify → landlord web countersign → DDA → security cheque → approval documents → landlord details → transfer of funds → first payment → Active. Passed 25/26 on QA5842257 before deep-link and landlord-correction steps were added. |
-| Notification deep links | New steps written; still need a clean end-to-end run. |
+| Notification deep links | Steps written. On QA6713988 the activate scenario got through "signed the agreement", DDA, security cheque, approval documents and landlord details pushes, but the per-push landing results were lost (Allure keeps no step logs). Results are now also written to `test-results/notification-deep-links.json` and printed as `[deep link] OK/BAD …`. |
 | Incorrect landlord details flow | **Not done.** Three steps are deliberately undefined in the activate scenario. |
 | Agency/KYB | Paused by the user; findings below. |
 
@@ -23,7 +23,7 @@ across or pass `E2E_CONTINUE_UNIT_NUMBER`.
 
 | Unit | Stage | Notes |
 | --- | --- | --- |
-| QA6713988 | landlord-signed | Use it for the incorrect landlord details flow. The tenant is at DDA (next: security cheque, approval documents, landlord details). A resume run was in progress when this was written. |
+| QA6713988 | landlord-signed (file) | Use it for the incorrect landlord details flow. On the sandbox the tenant has also accepted DDA, security cheque and approval documents and is **at Landlord Details** (home banner "Please review the landlord's details carefully." → Verify), not yet confirmed or flagged. |
 | QA5842257, QA2270976 | activated | Fully completed (both fees paid). |
 | QA1132405, QA1332531, QA1189131 | offer-accepted | Fee not paid; can't be resumed by the continue scenario. |
 | QA1519697 | agreement-uploaded | Property was reserved by another tester's tenant; ignore. |

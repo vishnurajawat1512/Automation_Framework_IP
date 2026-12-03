@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import { Given, Then, When, type DataTable } from "@cucumber/cucumber";
 import { environment } from "../../config/environment";
 import type { RentSavvyApp } from "../../app/components/rent-savvy-app-launcher.component";
@@ -137,6 +139,17 @@ const deepLinkWaitMs = 20_000;
 // Pushes that follow a sandbox assessment (approval, offer) can take a few minutes.
 const deepLinkPushWaitMs = Number(process.env.E2E_DEEP_LINK_WAIT_MS || 240_000);
 
+// Each check is also appended to a file and printed, so results survive a run that stops early.
+const deepLinkResultsFile = path.resolve(process.cwd(), "test-results/notification-deep-links.json");
+
+function recordDeepLinkCheck(check: FrameworkWorld["deepLinkChecks"][number]): void {
+  const entry = { ...check, checkedAt: new Date().toISOString() };
+  const existing = existsSync(deepLinkResultsFile) ? (JSON.parse(readFileSync(deepLinkResultsFile, "utf8")) as unknown[]) : [];
+  mkdirSync(path.dirname(deepLinkResultsFile), { recursive: true });
+  writeFileSync(deepLinkResultsFile, `${JSON.stringify([...existing, entry], null, 2)}\n`);
+  console.log(`[deep link] ${check.opened ? "OK " : "BAD"} ${check.app} "${check.title}" -> ${check.page}: ${check.landing}`);
+}
+
 function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -166,7 +179,9 @@ Then(
     }
     this.notificationCheckpoints.push({ app, event: title, notifications: push ? [push] : [] });
     if (!push) {
-      this.deepLinkChecks.push({ app, title, body: "", page, opened: false, landing: "no notification arrived" });
+      const check = { app, title, body: "", page, opened: false, landing: "no notification arrived" };
+      this.deepLinkChecks.push(check);
+      recordDeepLinkCheck(check);
       this.log(`${app}: no "${title}" notification arrived.`);
       return;
     }
@@ -193,7 +208,9 @@ Then(
       await driver.back();
       landing = "not found in the notification shade";
     }
-    this.deepLinkChecks.push({ app, title: push.title, body: push.text, page, opened, landing });
+    const check = { app, title: push.title, body: push.text, page, opened, landing };
+    this.deepLinkChecks.push(check);
+    recordDeepLinkCheck(check);
     this.log(`${app} "${push.title}" - ${push.text}\nexpected ${page}; ${opened ? "opened" : "landed on"}: ${landing}`);
     await driver.terminateApp(appPackage);
     await driver.activateApp(appPackage);
