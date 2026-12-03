@@ -1,6 +1,6 @@
 import type { Page } from "playwright";
 
-export class LoginFormComponent {
+export class TenantLoginFormComponent {
   constructor(private readonly page: Page) {}
 
   async submit(username: string, password: string): Promise<void> {
