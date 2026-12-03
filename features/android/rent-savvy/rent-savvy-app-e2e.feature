@@ -33,7 +33,7 @@ Feature: Broker-to-tenant Rent Plan on the Android apps
     Then the estimated monthly payment should be shown
     When I send the Rent Plan to the tenant from the broker app
     Then the broker app should confirm the Rent Plan was sent to the tenant
-    When I wait for a "tenant" app notification about "Rent Plan received"
+    Then the "tenant" app should be notified "New rent plan application" and the notification should open the "Application details" page
 
     Given I am signed in to the Rent Savvy "tenant" app
     When I open the newly assigned Rent Plan in the tenant app
@@ -87,8 +87,9 @@ Feature: Broker-to-tenant Rent Plan on the Android apps
     When I track the application in the tenant app
     Then the tenant app tracker should show the submitted application
     And the submitted application is saved for the post-submission journey
-    When I wait for a "broker" app notification about "application submitted"
-    Then the Rent Savvy apps should have notified about every checkpoint
+    And the "broker" app should be notified "{tenant} submitted the application." and the notification should open the "Upload agreement" page
+    And every notification should have opened its page
+    And the Rent Savvy apps should have notified about every checkpoint
 
     Examples:
       | application | propertyType | buildingName                   | bedrooms | area      | emirate | annualRent | discountPercent |
