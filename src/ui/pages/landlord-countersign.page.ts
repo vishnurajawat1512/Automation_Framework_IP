@@ -7,6 +7,59 @@ import type { Page } from "playwright";
 export class LandlordCountersignPage {
   constructor(private readonly page: Page) {}
 
+  async openLandlordVerification(link: string): Promise<void> {
+    await this.page.goto(link, { timeout: 60_000, waitUntil: "domcontentloaded" });
+    await this.page
+      .getByRole("heading", { name: "Verify landlord details", exact: true })
+      .waitFor({ timeout: 60_000 });
+    await this.page.getByRole("heading", { name: "Confirm your name and IBAN", exact: true })
+      .or(this.page.getByRole("button", { name: "Send verification code", exact: true }))
+      .waitFor({ timeout: 60_000 });
+  }
+
+  async sendLandlordVerificationCode(): Promise<void> {
+    const sendButton = this.page.getByRole("button", {
+      name: "Send verification code",
+      exact: true
+    });
+    const otpPrompt = this.page.getByText("Enter the code we sent you", { exact: true });
+    if (!(await otpPrompt.isVisible().catch(() => false))) {
+      await this.page.waitForFunction(
+        () => {
+          const button = Array.from(document.querySelectorAll("button")).find(
+            (element) => element.innerText.trim() === "Send verification code"
+          );
+          return Boolean(button && !button.disabled);
+        },
+        undefined,
+        { timeout: 75_000 }
+      );
+      await sendButton.click();
+    }
+    await otpPrompt.waitFor({ timeout: 30_000 });
+    await this.page.locator("input").first().waitFor({ state: "visible", timeout: 15_000 });
+  }
+
+  async verifyLandlordCorrectionCode(code: string): Promise<void> {
+    await this.page.locator("input").first().fill(code);
+    await this.page.getByRole("button", { name: "Continue", exact: true }).click();
+    await this.page
+      .getByRole("heading", { name: "Confirm your name and IBAN", exact: true })
+      .waitFor({ timeout: 30_000 });
+  }
+
+  async submitCorrectedLandlordDetails(name: string, iban: string): Promise<void> {
+    await this.page.getByPlaceholder("Full name", { exact: true }).fill(name);
+    await this.page
+      .getByPlaceholder("AE00 0000 0000 0000 0000 000", { exact: true })
+      .fill(iban);
+    await this.page.getByRole("button", { name: "Submit details", exact: true }).click();
+    await this.page.getByRole("heading", { name: "Thank you", exact: true }).waitFor({
+      timeout: 60_000
+    });
+    await this.page.getByText("Your details have been received.", { exact: true }).waitFor();
+  }
+
   private signAgreementButton() {
     return this.page.getByRole("button", { name: "Sign Agreement", exact: true }).first();
   }

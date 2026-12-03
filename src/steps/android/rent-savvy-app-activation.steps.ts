@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { access } from "node:fs/promises";
 import { Given, Then, When } from "@cucumber/cucumber";
 import { chromium } from "playwright";
 import { environment } from "../../config/environment";
@@ -17,6 +18,7 @@ import {
   recordApplicationStage,
   type ApplicationStage
 } from "../../utils/rent-savvy-app-state";
+import { validatePdfFixture } from "../../utils/validate-pdf-fixture";
 
 // Signing and activation, after the onboarding fee: the tenant signs the tenancy agreement with
 // UAE PASS, the broker sends the landlord the countersigning link, the landlord signs on the web
@@ -52,6 +54,19 @@ async function recordStage(world: FrameworkWorld, stage: ApplicationStage): Prom
 function requireUnitNumber(world: FrameworkWorld): string {
   return world.requireBrokerAppProperty().unitNumber;
 }
+
+const landlordCorrectionOtp = "555555";
+
+Given("corrected landlord details are configured for the sandbox", function () {
+  const { name, iban } = environment.rentSavvyE2e.correctedLandlord;
+  const normalizedIban = iban?.replaceAll(/\s/g, "").toUpperCase();
+  assert.ok(name?.trim(), "Set E2E_CORRECTED_LANDLORD_NAME to the approved sandbox test name.");
+  assert.match(
+    normalizedIban ?? "",
+    /^AE\d{21}$/,
+    "Set E2E_CORRECTED_LANDLORD_IBAN to a complete UAE sandbox IBAN."
+  );
+});
 
 Given("UAE PASS signing is configured", function () {
   const { uaePass, landlord } = environment.rentSavvyE2e;
@@ -229,6 +244,76 @@ Then("the tenant app should show the landlord details for the agreement", { time
     `Landlord IBAN ${details.iban} does not match the IBAN the landlord entered.`
   );
 });
+
+When(
+  "the tenant flags the landlord details as incorrect in the tenant app",
+  { timeout: 120_000 },
+  async function (this: FrameworkWorld) {
+    await activationPage(this).flagLandlordDetailsIncorrect();
+  }
+);
+
+When(
+  "I ask the broker to request an update to the flagged landlord details",
+  { timeout: 180_000 },
+  async function (this: FrameworkWorld) {
+    const link = await new BrokerAppTenancyAgreementPage(this.requireAppDriver())
+      .requestLandlordDetailsUpdate(this.requireBrokerAppProperty().buildingName);
+    const verificationUrl = new URL(link);
+    assert.equal(
+      verificationUrl.hostname,
+      new URL(environment.tenantBaseUrl).hostname,
+      "The landlord verification link must use the configured tenant sandbox host."
+    );
+    assert.equal(verificationUrl.pathname, "/landlord-verification");
+    this.landlordVerificationLink = link;
+  }
+);
+
+When(
+  "I upload the updated tenancy agreement and notify the tenant from the broker app",
+  { timeout: 180_000 },
+  async function (this: FrameworkWorld) {
+    const agreementPath = environment.rentSavvyE2e.tenancyAgreementPdfPath;
+    await access(agreementPath);
+    await validatePdfFixture(agreementPath, "E2E_TENANCY_AGREEMENT_PDF_PATH");
+    await new BrokerAppTenancyAgreementPage(this.requireAppDriver())
+      .uploadUpdatedLandlordAgreement(this.requireBrokerAppProperty().buildingName, agreementPath);
+  }
+);
+
+When(
+  "the landlord re-verifies the corrected details on the web",
+  { timeout: 180_000 },
+  async function (this: FrameworkWorld) {
+    const { name, iban } = environment.rentSavvyE2e.correctedLandlord;
+    assert.ok(this.landlordVerificationLink, "The broker app did not provide a landlord verification link.");
+    assert.ok(name && iban, "Configure the approved corrected landlord name and IBAN before the run.");
+    this.suppressSensitiveScreenshot = true;
+    this.browser = await chromium.launch({ headless: environment.headless });
+    this.page = await this.browser.newPage({ viewport: { width: 1280, height: 900 } });
+    const page = landlordPage(this);
+    await page.openLandlordVerification(this.landlordVerificationLink);
+    await page.sendLandlordVerificationCode();
+    await page.verifyLandlordCorrectionCode(landlordCorrectionOtp);
+    await page.submitCorrectedLandlordDetails(name, iban);
+    this.log("The landlord's corrected sandbox details were submitted successfully.");
+  }
+);
+
+Then(
+  "the tenant app should show the corrected landlord details for the agreement",
+  async function (this: FrameworkWorld) {
+    const { name, iban } = environment.rentSavvyE2e.correctedLandlord;
+    assert.ok(name && iban, "Configure the approved corrected landlord name and IBAN before the run.");
+    const details = await activationPage(this).openLandlordDetails();
+    assert.equal(details.name, name);
+    assert.ok(
+      details.iban.startsWith(iban.slice(0, 2)) && details.iban.endsWith(iban.slice(-4)),
+      "The displayed landlord IBAN does not match the configured sandbox fixture."
+    );
+  }
+);
 
 When("I confirm the landlord details in the tenant app", async function (this: FrameworkWorld) {
   await activationPage(this).confirmLandlordDetails();

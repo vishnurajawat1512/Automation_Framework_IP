@@ -70,6 +70,10 @@ export const environment = {
       // Payout account the landlord enters before signing; the year's rent is sent to it.
       iban: process.env.E2E_LANDLORD_IBAN
     },
+    correctedLandlord: {
+      name: process.env.E2E_CORRECTED_LANDLORD_NAME,
+      iban: process.env.E2E_CORRECTED_LANDLORD_IBAN
+    },
     // UAE PASS staging app (ae.uaepass.mainapp.stg) signed in on the emulator. Both parties sign
     // with this account: the PIN approves login requests, the signing password authorises signatures.
     uaePass: {

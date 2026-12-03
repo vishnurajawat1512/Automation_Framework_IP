@@ -122,6 +122,7 @@ const deepLinkPages: Record<RentSavvyApp, Record<string, string[]>> = {
     "Security cheque": ["Security Cheque"],
     "Approval documents": ["Sign Approval Documents"],
     "Landlord verification": ["Landlord Details"],
+    "Updated landlord details": ["Landlord Details", "Tenancy Agreement"],
     "Transfer of funds to landlord": ["Transfer of funds to landlord"],
     "Pay first payment": ["First month's payment"],
     Home: ["My Homes"],

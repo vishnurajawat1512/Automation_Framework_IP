@@ -33,6 +33,8 @@ export class FrameworkWorld extends World {
   rentPlanOffer?: RentPlanOfferFigures;
   // Countersigning link from the broker's Notify landlord message, opened in a browser as the landlord.
   landlordCountersignLink?: string;
+  // Verification link copied from the broker app after the tenant flags landlord details.
+  landlordVerificationLink?: string;
   firstMonthPayment?: FirstMonthPayment;
   // Device notifications already in the shade, and what each journey checkpoint saw arrive.
   seenNotificationIds = new Set<string>();

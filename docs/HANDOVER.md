@@ -13,7 +13,7 @@ far, including the signing/activation locators.
 | Continue (`@rent-savvy-app-e2e-continue`) | Journey passes, offer and repayment schedule calculations included. Deep-link checks were reworked after the first run (see below) and not yet re-run. |
 | Activate (`@rent-savvy-app-e2e-activate`) | Tenant UAE PASS signing → broker Notify → landlord web countersign → DDA → security cheque → approval documents → landlord details → transfer of funds → first payment → Active. Passed 25/26 on QA5842257 before deep-link and landlord-correction steps were added. |
 | Notification deep links | Steps written. On QA6713988 the activate scenario got through "signed the agreement", DDA, security cheque, approval documents and landlord details pushes, but the per-push landing results were lost (Allure keeps no step logs). Results are now also written to `test-results/notification-deep-links.json` and printed as `[deep link] OK/BAD …`. |
-| Incorrect landlord details flow | **Not done.** Three steps are deliberately undefined in the activate scenario. |
+| Incorrect landlord details flow | Landlord correction and revised-agreement steps implemented. The tenant confirmed the corrected details; the app now prompts to sign the revised agreement. The update push opened Home instead of the expected landlord details page. The user approved signing, but UAE PASS authorization did not complete: Android showed a system-not-responding dialog before signature confirmation. Do not retry the PIN until the emulator/UAE PASS state is recovered and the user reconfirms the PIN. |
 | Agency/KYB | Paused by the user; findings below. |
 
 ### Applications on the sandbox (tenant visraj1512@gmail.com, shared broker account)
@@ -23,31 +23,23 @@ across or pass `E2E_CONTINUE_UNIT_NUMBER`.
 
 | Unit | Stage | Notes |
 | --- | --- | --- |
-| QA6713988 | landlord-signed (file) | Use it for the incorrect landlord details flow. On the sandbox the tenant has also accepted DDA, security cheque and approval documents and is **at Landlord Details** (home banner "Please review the landlord's details carefully." → Verify), not yet confirmed or flagged. |
+| QA6713988 | landlord-signed (file) | The tenant flagged the landlord details, the landlord submitted corrected details, the broker uploaded the synthetic revised agreement, and the tenant confirmed the details. The app now asks the tenant to sign the revised agreement; do not sign without explicit approval. |
 | QA5842257, QA2270976 | activated | Fully completed (both fees paid). |
 | QA1132405, QA1332531, QA1189131 | offer-accepted | Fee not paid; can't be resumed by the continue scenario. |
 | QA1519697 | agreement-uploaded | Property was reserved by another tester's tenant; ignore. |
 
 ## Next tasks (in order)
 
-1. **Incorrect landlord details flow** (sprint item 22, notifications "flagged the landlord details" and
-   "Landlord details updated"). On QA6713988, at the tenant's Landlord Details screen
-   (home banner "Please review the landlord's details carefully." → Verify):
-   1. Tap **Incorrect** and record the screens and texts.
-   2. In the broker app, open the application (Pipeline → search → "All" filter) and find the correction flow
-      (the bundle has "Tenant has flagged the landlord details as incorrect", "request the landlord to verify the
-      details and update them if required", and "Resend Link").
-   3. The landlord re-verifies on the web: the OTP for this new flow is **555555**. The first countersign still
-      used 5555, a 4-digit `#otp`.
-   4. Back in the tenant app: "Landlord details updated" push → Landlord Details → Correct.
-
-   Then implement the three undefined steps in `src/steps/android/rent-savvy-app-activation.steps.ts`:
-   - `the tenant flags the landlord details as incorrect in the tenant app`
-   - `I correct the landlord details and resend them from the broker app`
-   - `the landlord re-verifies the corrected details on the web`
-
-   Also add page markers for "Correct landlord details" in `deepLinkPages` in
-   `src/steps/android/rent-savvy-app-notifications.steps.ts`.
+1. **Finish the incorrect landlord details flow** (sprint item 22). On QA6713988 the tenant flagged
+   the original details; the landlord submitted corrected details using the sandbox OTP **555555**;
+   the broker uploaded the synthetic revised tenancy agreement and notified the tenant. The app now
+   now has the revised synthetic agreement uploaded and the tenant has confirmed the corrected
+   details. The notification "Landlord details and agreement updated" opened Home instead of the
+   expected landlord details page; the activation scenario asserts this deep link. The tenant home
+   now asks them to sign the revised agreement. The user approved signing, but UAE PASS authorization
+   stalled at an Android system-not-responding dialog before signature confirmation. Recover the
+   emulator/UAE PASS state and confirm the PIN before any retry. Do not make the first-month payment
+   without explicit `E2E_ALLOW_FIRST_PAYMENT=true` approval.
 2. **Full notification and deep-link run on a fresh application**: submit → continue (fee) → activate (first
    payment). Every push is checked by
    `the "<app>" app should be notified "<title>" and the notification should open the "<page>" page`
@@ -98,6 +90,8 @@ npx cucumber-js --tags "@android and @rent-savvy-app-e2e-activate" \
 
 Secrets (UAE PASS PIN and signing password, landlord IBAN, super admin and agency passwords) are **never** stored
 in files. Ask the user and pass them on the command line. Don't edit `.env`.
+The landlord-correction E2E uses the local-only `E2E_CORRECTED_LANDLORD_NAME` and
+`E2E_CORRECTED_LANDLORD_IBAN` settings; do not copy their values into source, reports, or handover notes.
 
 ## Gotchas learned the hard way
 
@@ -127,6 +121,7 @@ in files. Ask the user and pass them on the command line. Don't edit `.env`.
 - With the app in the background, two pushes didn't open the sheet's page:
   - Tenant "New Rent Plan Application" opened Home instead of Application details ("My Applications").
   - Broker "{Tenant} submitted the application." stayed on the current screen instead of Upload agreement.
+- Tenant "Landlord details and agreement updated" opened Home instead of Landlord Details on QA6713988.
 - Tenant push title is "New Rent Plan Application" against "New rent plan application" in the sheet; the body has
   a trailing space.
 - Typo in the tenant "Offer accepted" push: "sign you tenancy agreement".

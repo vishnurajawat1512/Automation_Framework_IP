@@ -71,6 +71,40 @@ export class BrokerAppTenancyAgreementPage extends RentSavvyAppScreen {
     );
   }
 
+  async requestLandlordDetailsUpdate(buildingName: string): Promise<string> {
+    await this.openInitiatedApplication(buildingName);
+    await this.waitForText("Landlord details flagged");
+    await this.waitForText("Tenant has flagged the landlord details as incorrect");
+    await this.tapDescription("Send Request");
+    await this.waitForText("Verification request sent to landlord");
+    await this.tapDescription("Got it");
+    await this.waitForText("Awaiting response");
+    await this.tapDescription("Copy link");
+    const clipboard = await this.driver.getClipboard("plaintext");
+    const link = Buffer.from(clipboard, "base64").toString("utf8").trim();
+    if (!link) {
+      throw new Error("The broker app did not copy the landlord verification link.");
+    }
+    return link;
+  }
+
+  async uploadUpdatedLandlordAgreement(buildingName: string, localPath: string): Promise<void> {
+    await this.openInitiatedApplication(buildingName);
+    await this.waitForText("Landlord details flagged");
+    await this.waitForText("Updated");
+    await this.tapDescription("Update");
+    await this.waitForText("Landlord Details");
+    await this.waitForText("Updated tenancy agreement");
+    await this.attachAgreement(localPath);
+    await this.tapDescription("Update & Notify Tenant");
+    await this.waitForText("Updated successfully");
+    await this.waitForText(
+      "Tenancy agreement uploaded successfully, we will notify the tenant to verify the updated landlord details and sign the updated tenancy agreement."
+    );
+    await this.tapDescription("Got it");
+    await this.waitForText("Awaiting tenant verification");
+  }
+
   // The search-by options (Tenant Name, Property Name, Tenant Email) have no accessibility nodes;
   // Property Name sits 163px below the selector.
   private async searchPipelineByPropertyName(buildingName: string): Promise<void> {

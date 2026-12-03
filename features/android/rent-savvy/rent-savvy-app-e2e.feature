@@ -146,6 +146,7 @@ Feature: Broker-to-tenant Rent Plan on the Android apps
   Scenario: Tenant and landlord sign the tenancy agreement with UAE PASS and the rent plan is activated
     Given the Rent Savvy broker-to-tenant sandbox is explicitly configured
     And UAE PASS signing is configured
+    And corrected landlord details are configured for the sandbox
     And the oldest Rent Plan application with a paid onboarding fee is waiting to be signed
     And I note the device notifications already shown
     And I am signed in to the Rent Savvy "tenant" app
@@ -169,14 +170,15 @@ Feature: Broker-to-tenant Rent Plan on the Android apps
     When I sign the approval documents in the tenant app
     Then the "tenant" app should be notified "Check your landlord's details" and the notification should open the "Landlord verification" page
     And the tenant app should show the landlord details for the agreement
-    # Incorrect landlord details: the tenant flags them, the broker corrects them and sends them for
-    # re-verification (the landlord confirms on the web with code 555555), and the tenant checks again.
+    # The broker requests a correction, the landlord updates the details on the web, then the broker
+    # uploads a revised agreement for the tenant to verify.
     When the tenant flags the landlord details as incorrect in the tenant app
     Then the "broker" app should be notified "{tenant} flagged the landlord details" and the notification should open the "Correct landlord details" page
-    When I correct the landlord details and resend them from the broker app
+    When I ask the broker to request an update to the flagged landlord details
     And the landlord re-verifies the corrected details on the web
-    Then the "tenant" app should be notified "Landlord details updated" and the notification should open the "Landlord verification" page
-    And the tenant app should show the landlord details for the agreement
+    When I upload the updated tenancy agreement and notify the tenant from the broker app
+    Then the "tenant" app should be notified "Landlord details and agreement updated" and the notification should open the "Updated landlord details" page
+    And the tenant app should show the corrected landlord details for the agreement
     When I confirm the landlord details in the tenant app
     Then the "tenant" app should be notified "Review transfer of funds to landlord" and the notification should open the "Transfer of funds to landlord" page
     When I accept the transfer of funds to the landlord in the tenant app

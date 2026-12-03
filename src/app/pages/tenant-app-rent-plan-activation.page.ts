@@ -170,12 +170,40 @@ export class TenantAppRentPlanActivationPage extends RentSavvyAppScreen {
   }
 
   async openLandlordDetails(): Promise<{ name: string; iban: string }> {
-    await this.waitForHomePrompt(landlordDetailsPrompt);
-    await this.tapDescription("Verify");
+    if (await this.isTextDisplayed("Landlord Details")) {
+      // The push may open the details directly.
+    } else if (await this.isTextDisplayed("Track application")) {
+      await this.tapDescription("Verify");
+    } else if (await this.byDescriptionStartingWith("In Progress,").isDisplayed().catch(() => false)) {
+      await this.byDescriptionStartingWith("In Progress,").click();
+      await this.waitForText("Track application");
+      await this.tapDescription("Verify");
+    } else {
+      await this.waitForHomePrompt(landlordDetailsPrompt);
+      await this.tapDescription("Verify");
+    }
     await this.waitForText("Landlord Details");
     const [name] = await this.valuesAfter("Landlord full name", 1);
     const [iban] = await this.valuesAfter("Landlord IBAN", 1);
     return { name, iban };
+  }
+
+  async flagLandlordDetailsIncorrect(): Promise<void> {
+    await this.openLandlordDetails();
+    await this.tapDescription("Incorrect");
+    await this.waitForText("Landlord details are incorrect?");
+    const missing = await this.missingTexts([
+      "Are you sure the landlord's name or bank details are incorrect?",
+      "This will pause your rent plan until your broker checks the details."
+    ]);
+    if (missing.length) {
+      throw new Error(`The incorrect landlord details confirmation is missing: ${missing.join(" | ")}.`);
+    }
+    await this.tapDescription("Yes, It’s Incorrect");
+    await this.waitForText("Thanks for letting us know");
+    await this.waitForText("We've paused the payment to your landlord while your broker checks the details.");
+    await this.tapDescription("Back To Home");
+    await this.waitForAnyText(["My Home", "My Homes"]);
   }
 
   async confirmLandlordDetails(): Promise<void> {

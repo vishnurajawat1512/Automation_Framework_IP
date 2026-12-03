@@ -38,7 +38,7 @@ function aaptPath(): string {
   if (!newest) {
     throw new Error(`No Android build-tools found in ${buildTools}.`);
   }
-  return path.join(buildTools, newest, "aapt");
+  return path.join(buildTools, newest, "aapt2");
 }
 
 function readApks(): Apk[] {
