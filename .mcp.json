@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "appium": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "appium-mcp@1.99.3"],
+      "env": {
+        "ANDROID_HOME": "/Users/vishnurajawat/Library/Android/sdk",
+        "ANDROID_SDK_ROOT": "/Users/vishnurajawat/Library/Android/sdk"
+      }
+    }
+  }
+}

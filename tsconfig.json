@@ -13,6 +13,6 @@
     "resolveJsonModule": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "cucumber.js"],
+  "include": ["src/**/*.ts", "scripts/**/*.ts", "cucumber.js"],
   "exclude": ["node_modules", "dist", "allure-report", "allure-results"]
 }

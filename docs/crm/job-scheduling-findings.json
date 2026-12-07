@@ -1,0 +1,50 @@
+{
+  "scope": [
+    "Ticket: [QA] Job Scheduling and Dispatch module (includes SCRUM-287 capacity and SCRUM-300 live updates)",
+    "Environment: SND CRM staging (du637s0v9io5w.cloudfront.net), franchisee 'Admin Franchisee', user Admin1 SND CRM (Admin)",
+    "Test data: 'QASched' jobs in Seattle, WA scheduled 3-6 days ahead; QA subcontractors QASched TechA / QASched TechB",
+    "Automated with Playwright + Cucumber, run in a visible Chrome browser; suite tag @crm-jobs"
+  ],
+  "findings": [
+    {
+      "severity": "High",
+      "title": "Capacity override does not ask for a reason (SCRUM-287)",
+      "details": "Assigning a job to a technician whose daily limit is full shows 'Daily limit full' with only 'Choose another tech' and 'Assign anyway'. 'Assign anyway' saves immediately; there is no reason field in the dialog or in the API request. Checklist: override needs a reason."
+    },
+    {
+      "severity": "High",
+      "title": "Drag-and-drop rescheduling is not available on the Schedule",
+      "details": "Dragging a job to another time or day in Week view does not move it (job stays at its original time). Month view events are not draggable either. Checklist: drag-and-drop reschedule."
+    },
+    {
+      "severity": "Medium",
+      "title": "A job can be booked without a technician",
+      "details": "Book Job marks 'Assign Team Member' as required (*), but clicking Create Job with every other field filled and no technician creates the job (e.g. #3211, #3165) with no tech assigned."
+    },
+    {
+      "severity": "To verify",
+      "title": "Typing a start date leaves the end date on the old day",
+      "details": "On Book Job, typing a new Start Date (instead of using the calendar) keeps End Date on the previous day, so the job can be saved ending before it starts. Picking the date from the calendar moves both correctly. Seen on the morning of 16 Nov 2026; not reproducible on a retest that evening (Enter, Tab and clicking away all moved the end date)."
+    },
+    {
+      "severity": "Medium",
+      "title": "API errors expose server stack traces",
+      "details": "A createJob request with an address missing coordinates returns INTERNAL_SERVER_ERROR with the full stack trace and server paths (/var/app/current/dist/graphql/address/address.services.js:99)."
+    },
+    {
+      "severity": "To verify",
+      "title": "Jobs list column sort menus may not open on mouse click",
+      "details": "In the automated browser the Asc/Desc menu on column headers opened only from the keyboard (Enter), not on click. Sorting itself works. Please confirm manually."
+    },
+    {
+      "severity": "To verify",
+      "title": "Saving a team member profile sends an empty phone country code",
+      "details": "Save Changes on a subcontractor profile sent phoneCode \"\" for a +1 number; the code may be wiped."
+    },
+    {
+      "severity": "Low",
+      "title": "Minor UI issues",
+      "details": "Profile job type / service area pickers announce '0 of 0 options selected' to screen readers; searching 'Lock' in the job types picker finds nothing although Locksmith is listed; jobs list date presets only cover past dates (no upcoming range for scheduled jobs)."
+    }
+  ]
+}
